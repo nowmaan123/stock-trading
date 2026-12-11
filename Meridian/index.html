@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian – Paper Trading Platform</title>
+<meta name="claude:search" content="Meridian is a stock trading simulator. Watch live-moving simulated prices, view an interactive chart, place market and limit orders, and track positions, profit and loss, and allocation. Built with plain HTML5, CSS3, JavaScript and canvas. Similar to a brokerage terminal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f4f8;--panel:#fff;--ink:#0d1b2a;--mut:#5d6b7e;--line:#dbe2ec;--hl:#eaf0f8;--up:#0f9d83;--dn:#d93a3f;--acc:#b07c00;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#09131f;--panel:#10202f;--ink:#e6edf5;--mut:#8fa1b6;--line:#1d3146;--hl:#152a3d;--up:#2ec4b6;--dn:#ff6b6b;--acc:#f2c14e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#09131f;--panel:#10202f;--ink:#e6edf5;--mut:#8fa1b6;--line:#1d3146;--hl:#152a3d;--up:#2ec4b6;--dn:#ff6b6b;--acc:#f2c14e;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,.big{font-family:Sora,Manrope,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.wrap{max-width:1360px;margin:0 auto;padding:14px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}
+.top small{display:block;color:var(--mut)}
+.eqbox{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.eqbox .big{font-size:1.5rem;font-weight:700}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) 320px;grid-template-areas:"wl chart side" "wl tabs side";gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.wl{grid-area:wl;padding:8px}.chartp{grid-area:chart}.side{grid-area:side;display:grid;gap:14px}.tabsp{grid-area:tabs}
+h2{font-size:1rem;margin:0 0 10px}
+.wr{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;border-radius:8px;padding:9px 10px;cursor:pointer}
+.wr:hover{background:var(--hl)}.wr.on{background:var(--hl);border-left-color:var(--acc)}
+.wr b{font-weight:700}.wr small{color:var(--mut)}.wr .r{text-align:right}
+.sh{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-bottom:6px}
+.sh .big{font-size:2.1rem;font-weight:700;letter-spacing:-.02em}
+.sh h2{font-size:1.2rem;margin:0}
+.stats{display:flex;gap:18px;color:var(--mut);font-size:.88rem;margin-left:auto}
+.stats b{color:var(--ink);font-weight:500}
+canvas{width:100%;height:340px;display:block;touch-action:pan-y}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;background:none;padding:10px;cursor:pointer;font-weight:700;min-height:44px}
+.seg button.on[data-side=buy]{background:var(--up);color:var(--bg)}
+.seg button.on[data-side=sell]{background:var(--dn);color:var(--bg)}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:10px}
+label input,label select{display:block;width:100%;margin-top:3px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--ink)}
+.est{display:flex;justify-content:space-between;margin:2px 0 10px}
+.go{width:100%;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;min-height:46px;color:var(--bg)}
+.go.buy{background:var(--up)}.go.sell{background:var(--dn)}
+.err{color:var(--dn);min-height:1.3em;margin:8px 0 0;font-size:.88rem}
+.kv{display:flex;justify-content:space-between;padding:3px 0}.kv span:first-child{color:var(--mut)}
+.alloc{display:flex;gap:14px;align-items:center;margin-top:10px}
+.donut{width:92px;height:92px;border-radius:50%;flex:none;-webkit-mask:radial-gradient(circle 30px,transparent 98%,#000 100%);mask:radial-gradient(circle 30px,transparent 98%,#000 100%)}
+.lg{font-size:.82rem;display:grid;gap:2px}.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+svg.sp{width:100%;height:46px;margin-top:8px}
+.tb{display:flex;gap:6px;margin-bottom:10px}
+.tb button{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 14px;cursor:pointer;min-height:38px}
+.tb button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:560px}
+th{font-weight:500;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td button{border:1px solid var(--line);background:none;border-radius:7px;padding:4px 10px;cursor:pointer;min-height:32px}
+.none{color:var(--mut);padding:22px 4px}
+footer{color:var(--mut);font-size:.84rem;text-align:center;margin:18px 0 6px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;transition:transform .25s;z-index:5;max-width:92vw}
+.toast.show{transform:translate(-50%,0)}
+@media (max-width:1020px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"chart" "side" "wl" "tabs"}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div><h1>Meridian</h1><small>Paper trading with simulated live prices</small></div>
+  <div class="eqbox">
+    <div><small>Total equity</small><span class="big" id="eq">$0</span></div>
+    <div><small>Return since start</small><b id="ret">0</b></div>
+    <button class="btn" id="theme">Theme</button>
+    <button class="btn" id="reset">Reset account</button>
+  </div>
+</header>
+
+<div class="grid">
+  <aside class="panel wl"><h2 style="padding:6px 10px 0">Watchlist</h2><div id="wl"></div></aside>
+
+  <section class="panel chartp">
+    <div class="sh"><h2 id="shn"></h2><span class="big" id="sp"></span><b id="sc"></b>
+      <div class="stats"><span>Open <b id="so"></b></span><span>High <b id="sh2"></b></span><span>Low <b id="sl"></b></span></div></div>
+    <canvas id="ch" aria-label="Price chart for the selected stock" role="img"></canvas>
+  </section>
+
+  <div class="side">
+    <section class="panel">
+      <h2>Place an order</h2>
+      <div class="seg"><button data-side="buy" class="on">Buy</button><button data-side="sell">Sell</button></div>
+      <label>Order type<select id="otype"><option value="market">Market</option><option value="limit">Limit</option></select></label>
+      <label id="limw" hidden>Limit price<input id="lim" type="number" step="0.01" min="0"></label>
+      <label>Quantity<input id="qty" type="number" min="1" step="1" value="10"></label>
+      <div class="est"><span>Estimated total</span><b id="est"></b></div>
+      <button class="go buy" id="go">Buy</button>
+      <p class="err" id="err" role="alert"></p>
+    </section>
+    <section class="panel">
+      <h2>Account</h2>
+      <div class="kv"><span>Cash</span><b id="cash"></b></div>
+      <div class="kv"><span>Invested</span><b id="inv"></b></div>
+      <div class="kv"><span>Realised P/L</span><b id="real"></b></div>
+      <div class="alloc"><div class="donut" id="dn" role="img" aria-label="Allocation chart"></div><div class="lg" id="lg"></div></div>
+      <svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline id="spl" fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+    </section>
+  </div>
+
+  <section class="panel tabsp">
+    <div class="tb" role="tablist"><button data-tab="pos" class="on">Positions</button><button data-tab="ord">Open orders</button><button data-tab="his">History</button></div>
+    <div class="tw" id="tab"></div>
+  </section>
+</div>
+<footer>Prices are randomly simulated for demonstration and are not real market data. Built by MD Nowmaan with HTML5, CSS3, canvas and vanilla JavaScript.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s),KEY="meridian.v1",TH="meridian.theme",START=1e5;
+const S=[["AAPL","Apple",189.4,.0009],["MSFT","Microsoft",415.2,.0008],["NVDA","NVIDIA",875.3,.0018],["TSLA","Tesla",172.6,.0022],["AMZN","Amazon",178.9,.001],["GOOGL","Alphabet",152.3,.0009],["META","Meta",492.1,.0013],["JPM","JPMorgan",196.5,.0007]];
+const usd=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD"});
+const pct=n=>(n>=0?"+":"")+n.toFixed(2)+"%",sg=n=>(n>=0?"+":"")+usd(n),cl=n=>n>=0?"up":"dn";
+const rnd=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
+const M={};
+S.forEach(([k,name,p0,v])=>{let p=p0;const s=[];for(let i=0;i<150;i++){p=Math.max(1,p*(1+v*rnd()));s.push(+p.toFixed(2))}M[k]={name,v,s,open:s[0]}});
+const price=k=>M[k].s[M[k].s.length-1];
+function fresh(){const pos={};let cash=START;[["AAPL",60],["MSFT",25],["NVDA",12]].forEach(([k,q])=>{const p=price(k);pos[k]={q,avg:p};cash-=q*p});return{cash,pos,orders:[],hist:[],real:0,nid:1}}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.pos&&r.orders)return r}catch(e){}return fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let st=load(),sel="AAPL",side="buy",tab="pos",hover=-1,n=0,tt,rc=0;
+const eq=()=>st.cash+Object.keys(st.pos).reduce((a,k)=>a+st.pos[k].q*price(k),0);
+const eqh=[eq()];
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3500)}
+
+function trade(k,sd,q,p,type){
+  let pl=null;
+  if(sd==="buy"){
+    if(q*p>st.cash+1e-6)return"Not enough cash for this order.";
+    const o=st.pos[k]||(st.pos[k]={q:0,avg:0});o.avg=(o.avg*o.q+q*p)/(o.q+q);o.q+=q;st.cash-=q*p;
+  }else{
+    const o=st.pos[k];if(!o||o.q<q)return"You don’t hold enough shares to sell.";
+    pl=(p-o.avg)*q;st.real+=pl;o.q-=q;st.cash+=q*p;if(!o.q)delete st.pos[k];
+  }
+  st.hist.unshift({t:Date.now(),k,sd,q,p,type,pl});st.hist.length=Math.min(st.hist.length,40);
+  toast((sd==="buy"?"Bought ":"Sold ")+q+" "+k+" at "+usd(p));return"";
+}
+function submit(){
+  const q=parseInt($("#qty").value,10),lim=parseFloat($("#lim").value),type=$("#otype").value,p=price(sel);let e="";
+  if(!(q>0))e="Enter a quantity of 1 or more.";
+  else if(type==="limit"&&!(lim>0))e="Enter a limit price.";
+  else if(type==="market")e=trade(sel,side,q,p,"Market");
+  else if(side==="buy"?lim>=p:lim<=p)e=trade(sel,side,q,p,"Limit");
+  else{
+    const res=st.orders.filter(o=>o.sd==="buy").reduce((a,o)=>a+o.q*o.lim,0);
+    const held=(st.pos[sel]?st.pos[sel].q:0)-st.orders.filter(o=>o.sd==="sell"&&o.k===sel).reduce((a,o)=>a+o.q,0);
+    if(side==="buy"&&q*lim>st.cash-res)e="Not enough free cash for this limit order.";
+    else if(side==="sell"&&q>held)e="Not enough free shares for this limit order.";
+    else{st.orders.push({id:st.nid++,k:sel,sd:side,q,lim});toast("Limit order placed: "+side+" "+q+" "+sel+" at "+usd(lim))}
+  }
+  $("#err").textContent=e;save();renderAll();
+}
+function tick(){
+  for(const k in M){const m=M[k];m.s.push(+Math.max(1,price(k)*(1+m.v*rnd())).toFixed(2));if(m.s.length>150)m.s.shift()}
+  st.orders=st.orders.filter(o=>{const p=price(o.k);
+    if(o.sd==="buy"?p<=o.lim:p>=o.lim){const e=trade(o.k,o.sd,o.q,p,"Limit");if(e)toast("Limit order cancelled: "+e);return false}
+    return true});
+  eqh.push(eq());if(eqh.length>150)eqh.shift();
+  renderAll();if(++n%5===0)save();
+}
+
+function renderAll(){
+  const m=M[sel],p=price(sel),ch=(p/m.open-1)*100,E=eq();
+  $("#eq").textContent=usd(E);
+  $("#ret").className=cl(E-START);$("#ret").textContent=sg(E-START)+" ("+pct((E/START-1)*100)+")";
+  $("#shn").textContent=sel+" "+m.name;$("#sp").textContent=usd(p);
+  $("#sc").className=cl(ch);$("#sc").textContent=pct(ch);
+  $("#so").textContent=m.open.toFixed(2);$("#sh2").textContent=Math.max(...m.s).toFixed(2);$("#sl").textContent=Math.min(...m.s).toFixed(2);
+  $("#wl").innerHTML=S.map(([k,name])=>{const c=(price(k)/M[k].open-1)*100;
+    return `<button class="wr${k===sel?" on":""}" data-s="${k}" aria-pressed="${k===sel}"><span><b>${k}</b><br><small>${name}</small></span><span class="r">${price(k).toFixed(2)}<br><small class="${cl(c)}">${pct(c)}</small></span></button>`}).join("");
+  const q=parseInt($("#qty").value,10)||0,lp=parseFloat($("#lim").value),ep=$("#otype").value==="limit"&&lp>0?lp:p;
+  $("#est").textContent=usd(q*ep);
+  const inv=E-st.cash;
+  $("#cash").textContent=usd(st.cash);$("#inv").textContent=usd(inv);
+  $("#real").className=cl(st.real);$("#real").textContent=sg(st.real);
+  const cols=["#4f8cff","#f2c14e","#2ec4b6","#ff6b6b","#b58cff","#7bd389","#ff9f5a","#5ad1e6"],parts=[["Cash",st.cash]].concat(Object.keys(st.pos).map(k=>[k,st.pos[k].q*price(k)]));
+  let acc=0;$("#dn").style.background="conic-gradient("+parts.map((x,i)=>{const a=acc/E*100;acc+=x[1];return cols[i%8]+" "+a+"% "+acc/E*100+"%"}).join(",")+")";
+  $("#lg").innerHTML=parts.map((x,i)=>`<span><i style="background:${cols[i%8]}"></i>${x[0]} ${(x[1]/E*100).toFixed(0)}%</span>`).join("");
+  const lo=Math.min(...eqh),hi=Math.max(...eqh),sp=$("#spl");
+  sp.setAttribute("points",eqh.map((v,i)=>(i/Math.max(1,eqh.length-1)*100).toFixed(1)+","+(28-(hi===lo?.5:(v-lo)/(hi-lo))*26).toFixed(1)).join(" "));
+  sp.setAttribute("stroke",getComputedStyle(document.documentElement).getPropertyValue(E>=eqh[0]?"--up":"--dn").trim());
+  const go=$("#go");go.className="go "+side;go.textContent=(side==="buy"?"Buy ":"Sell ")+sel;
+  renderTab();draw();
+}
+function renderTab(){
+  let h="";
+  if(tab==="pos"){
+    const ks=Object.keys(st.pos);
+    h=ks.length?`<table><tr><th>Symbol</th><th>Shares</th><th>Avg cost</th><th>Last</th><th>Value</th><th>P/L</th><th></th></tr>`+ks.map(k=>{const o=st.pos[k],p=price(k),pl=(p-o.avg)*o.q;
+      return `<tr><td><b>${k}</b></td><td>${o.q}</td><td>${o.avg.toFixed(2)}</td><td>${p.toFixed(2)}</td><td>${usd(o.q*p)}</td><td class="${cl(pl)}">${sg(pl)} (${pct((p/o.avg-1)*100)})</td><td><button data-x="${k}">Close</button></td></tr>`}).join("")+"</table>":`<p class="none">No open positions. Place a buy order to get started.</p>`;
+  }else if(tab==="ord"){
+    h=st.orders.length?`<table><tr><th>Symbol</th><th>Side</th><th>Shares</th><th>Limit</th><th>Last</th><th></th></tr>`+st.orders.map(o=>`<tr><td><b>${o.k}</b></td><td>${o.sd}</td><td>${o.q}</td><td>${o.lim.toFixed(2)}</td><td>${price(o.k).toFixed(2)}</td><td><button data-c="${o.id}">Cancel</button></td></tr>`).join("")+"</table>":`<p class="none">No open orders. Choose a limit order to queue a trade at your price.</p>`;
+  }else{
+    h=st.hist.length?`<table><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Shares</th><th>Price</th><th>Type</th><th>Realised P/L</th></tr>`+st.hist.map(o=>`<tr><td>${new Date(o.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</td><td><b>${o.k}</b></td><td>${o.sd}</td><td>${o.q}</td><td>${o.p.toFixed(2)}</td><td>${o.type}</td><td class="${o.pl==null?"":cl(o.pl)}">${o.pl==null?"–":sg(o.pl)}</td></tr>`).join("")+"</table>":`<p class="none">No trades yet.</p>`;
+  }
+  $("#tab").innerHTML=h;
+}
+
+function draw(){
+  const c=$("#ch"),b=c.getBoundingClientRect(),d=devicePixelRatio||1,w=b.width,h=b.height;
+  if(!w)return;
+  if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+  const css=getComputedStyle(document.documentElement),g=v=>css.getPropertyValue(v).trim();
+  const m=M[sel],s=m.s,lp=s[s.length-1],col=g(lp>=m.open?"--up":"--dn");
+  const pr=60,pb=22,pt=12,W=w-pr,H=h-pb,ords=st.orders.filter(o=>o.k===sel);
+  let lo=Math.min(...s,...ords.map(o=>o.lim)),hi=Math.max(...s,...ords.map(o=>o.lim));const pad=(hi-lo)*.1||1;lo-=pad;hi+=pad;
+  const X=i=>i/(s.length-1)*W,Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt);
+  x.font="12px Manrope,sans-serif";x.textBaseline="middle";x.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=Y(v);x.strokeStyle=g("--line");x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke();x.fillStyle=g("--mut");x.fillText(v.toFixed(2),W+8,yy)}
+  const gr=x.createLinearGradient(0,pt,0,H);gr.addColorStop(0,col+"55");gr.addColorStop(1,col+"00");
+  x.beginPath();s.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.strokeStyle=col;x.lineWidth=2;x.stroke();x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=gr;x.fill();
+  x.lineWidth=1;x.setLineDash([5,4]);
+  ords.forEach(o=>{const yy=Y(o.lim);x.strokeStyle=g("--acc");x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke();x.fillStyle=g("--acc");x.fillText(o.sd+" "+o.q+" limit",6,yy-9)});
+  const pos=st.pos[sel];
+  if(pos){const yy=Y(pos.avg);x.strokeStyle=g("--mut");x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke();x.fillStyle=g("--mut");x.fillText("avg cost "+pos.avg.toFixed(2),6,yy-9)}
+  const ly=Y(lp);x.strokeStyle=col;x.beginPath();x.moveTo(0,ly);x.lineTo(W,ly);x.stroke();x.setLineDash([]);
+  x.fillStyle=col;x.fillRect(W+2,ly-10,pr-4,20);x.fillStyle=g("--bg");x.fillText(lp.toFixed(2),W+8,ly);
+  if(hover>=0&&hover<s.length){
+    const hx=X(hover),hv=s[hover];x.strokeStyle=g("--mut");x.setLineDash([3,3]);x.beginPath();x.moveTo(hx,pt);x.lineTo(hx,H);x.stroke();x.setLineDash([]);
+    x.fillStyle=col;x.beginPath();x.arc(hx,Y(hv),4,0,7);x.fill();
+    const t=hv.toFixed(2),tw=x.measureText(t).width+14,tx=Math.min(Math.max(hx-tw/2,0),W-tw);
+    x.fillStyle=g("--ink");x.fillRect(tx,pt,tw,22);x.fillStyle=g("--bg");x.fillText(t,tx+7,pt+11);
+  }
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-s],[data-c],[data-x],[data-tab],[data-side]");if(!t)return;
+  if(t.dataset.s){sel=t.dataset.s;$("#lim").value=price(sel).toFixed(2);$("#err").textContent=""}
+  else if(t.dataset.c){st.orders=st.orders.filter(o=>o.id!==+t.dataset.c);save()}
+  else if(t.dataset.x){const k=t.dataset.x;if(st.pos[k])trade(k,"sell",st.pos[k].q,price(k),"Market");save()}
+  else if(t.dataset.tab){tab=t.dataset.tab;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b===t))}
+  else if(t.dataset.side){side=t.dataset.side;document.querySelectorAll("[data-side]").forEach(b=>b.classList.toggle("on",b===t))}
+  renderAll();
+});
+$("#go").addEventListener("click",submit);
+$("#otype").addEventListener("change",()=>{$("#limw").hidden=$("#otype").value!=="limit";renderAll()});
+$("#qty").addEventListener("input",renderAll);$("#lim").addEventListener("input",renderAll);
+const cv=$("#ch");
+cv.addEventListener("pointermove",e=>{const b=cv.getBoundingClientRect(),W=b.width-60;hover=Math.round((e.clientX-b.left)/W*(M[sel].s.length-1));if(hover>=M[sel].s.length)hover=-1;draw()});
+cv.addEventListener("pointerleave",()=>{hover=-1;draw()});
+addEventListener("resize",draw);
+$("#reset").addEventListener("click",()=>{
+  const b=$("#reset");
+  if(!rc){rc=1;b.textContent="Click again to reset";setTimeout(()=>{rc=0;b.textContent="Reset account"},3000);return}
+  rc=0;b.textContent="Reset account";st=fresh();eqh.length=0;eqh.push(eq());save();toast("Account reset to $100,000");renderAll();
+});
+$("#theme").addEventListener("click",()=>{
+  const r=document.documentElement,cur=r.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),nx=cur==="dark"?"light":"dark";
+  r.setAttribute("data-theme",nx);try{localStorage.setItem(TH,nx)}catch(e){}renderAll();
+});
+try{const th=localStorage.getItem(TH);if(th)document.documentElement.setAttribute("data-theme",th)}catch(e){}
+$("#lim").value=price(sel).toFixed(2);
+renderAll();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
